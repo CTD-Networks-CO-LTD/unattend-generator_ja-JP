@@ -58,12 +58,9 @@ jobs:
           echo "Release published: $TAG_NAME. Triggering workflow_dispatch for release deployment..."
           gh workflow run deploy-pages.yml --repo "$REPO" -f target=release --ref "${{ github.event.repository.default_branch || 'master' }}"
 
-  # 実際のビルド＆デプロイは push または workflow_dispatch で実行
-  deploy:
+  # ビルド・検証＆Artifact アップロード（deploy とジョブを分離し actions/deploy-pages#451 の競合を回避）
+  build:
     if: github.event_name != 'release'
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -242,6 +239,29 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: './_site'
+
+  # デプロイ専用ジョブ（Artifact 確定後の API 可視性を確認してからデプロイ）
+  deploy:
+    if: github.event_name != 'release'
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Pages artifact visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 12); do
+            COUNT=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '[.artifacts[] | select(.name == "github-pages")] | length' 2>/dev/null || echo "0")
+            echo "Attempt $i: found ${COUNT:-0} github-pages artifact(s)"
+            if [ "${COUNT:-0}" -ge 1 ] 2>/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Warning: github-pages artifact did not appear in API listing within timeout, proceeding to deploy-pages..."
 
       - name: Deploy to GitHub Pages
         id: deployment
