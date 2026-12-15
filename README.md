@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/99337929-7bfb-4dbb-8f77-96cccfdccc48
 
 > [!IMPORTANT]
 > 初回のOSログイン後に再起動しないと日本語キーボード配列にはなりませんでした。（自動インストールの工程でレジストリの変更を行っている為だと思われます。）  
-> なお `FirstLogon`スクリプトの一番最後に `shutdown -r -t 0`(.cmdファイルとして）を設定することで再起動操作も自動化できます。
+> なお `FirstLogon`スクリプトの一番最後に `shutdown -r -t 30`(.cmdファイルとして）を設定することで再起動操作も自動化できます。
 
 ---
 
