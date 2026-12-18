@@ -67,8 +67,14 @@ const yml = fs.readFileSync(path.join(repoRoot, '.github/workflows/sync-upstream
 assert('sync-upstream.yml: runs --update-cache --update-docs', yml.includes('node build/sync_upstream_site.js --update-cache --update-docs'));
 assert('sync-upstream.yml: runs test_ui_parity.js', yml.includes('node test_tools/test_ui_parity.js'));
 assert('sync-upstream.yml: stages docs/sections/', yml.includes('git add .upstream-cache/ docs/sections/'));
+assert('sync-upstream.yml: protects Fork README.md and LICENSE.txt', yml.includes('git checkout HEAD -- README.md LICENSE.txt'));
 
-// 6. .github/workflows/deploy-pages.yml
+// 6. .gitattributes
+const gitattributes = fs.readFileSync(path.join(repoRoot, '.gitattributes'), 'utf8').replace(/\r\n/g, '\n');
+assert('.gitattributes: protects README.md with merge=ours', gitattributes.includes('README.md merge=ours'));
+assert('.gitattributes: protects LICENSE.txt with merge=ours', gitattributes.includes('LICENSE.txt merge=ours'));
+
+// 7. .github/workflows/deploy-pages.yml
 const deployYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/deploy-pages.yml'), 'utf8').replace(/\r\n/g, '\n');
 assert('deploy-pages.yml: runs test_ui_parity.js', deployYml.includes('node test_tools/test_ui_parity.js'));
 

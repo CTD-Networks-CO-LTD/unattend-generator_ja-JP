@@ -112,9 +112,14 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config merge.ours.driver true
 
           # 既存ブランチがあれば切り替え、なければ新規作成
           git checkout -B "$BRANCH_NAME"
+
+          # 上流の更新からFork固有のドキュメントおよびライセンスファイルを保護・除外
+          git checkout HEAD -- README.md LICENSE.txt
+
           git add .upstream-cache/ docs/sections/
 
           if git diff --staged --quiet; then
